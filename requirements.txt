@@ -1,5 +1,7 @@
 langchain
 langchain-openai
-python-dotenv
+langchain-anthropic
+langsmith
 langchain-core
+python-dotenv
 jinja2
