@@ -10,4 +10,5 @@ from langchain_core.prompts import PromptTemplate
 template = """Tell me a {adjective} joke about {subject}."""
 prompt = PromptTemplate.from_template(template=template)
 
-print(prompt.format(adjective="funny", subject="programming"))
+print(prompt.format(adjective="funny", subject="SQL"))
+print(prompt.input_variables)

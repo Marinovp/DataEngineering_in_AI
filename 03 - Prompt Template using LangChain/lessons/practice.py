@@ -29,7 +29,14 @@ def header(title):
 # Expected: Give me a simple recipe for soup that serves 2 people.
 # ---------------------------------------------------------------------------
 header("Exercise 1")
-print("TODO: Exercise 1 — create and format your recipe template.")
+recipe = """Give me a {difficulty} recipe for {dish} that serves {people} people."""
+prompt = PromptTemplate.from_template(template=recipe)
+
+print(prompt.format(difficulty="simple", dish="soup", people=2))
+
+assert recipe.format(difficulty="simple", dish="soup", people=2) == (
+    "Give me a simple recipe for soup that serves 2 people."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -41,7 +48,18 @@ print("TODO: Exercise 1 — create and format your recipe template.")
 # Expect a system instruction mentioning Python, followed by the supplied code.
 # ---------------------------------------------------------------------------
 header("Exercise 2")
-print("TODO: Exercise 2 — build and inspect two messages.")
+reviewer = ChatPromptTemplate.from_messages(
+    [
+        (
+            "system",
+            "you are a senior {language} developer who gives short, kind code reviews.",
+        ),
+        ("human", "the {code} to review"),
+    ]
+)
+
+message = reviewer.format_messages(language="python", code="def add(a,b): return a+b")
+print(message)
 
 
 # ---------------------------------------------------------------------------
