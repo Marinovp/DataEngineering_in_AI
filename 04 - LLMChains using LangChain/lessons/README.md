@@ -1,4 +1,4 @@
-# Learning path: LLM chains with LangChain (files 01–04)
+# Learning path: LLM chains with LangChain (files 01–05)
 
 This guide reviews what the source files in this chapter do, explains how they
 connect, and gives you a practice order. Chapter 03 taught you how to *prepare* a
@@ -59,6 +59,7 @@ but they are deprecated. Learn the new way.
 | [02_Simple_Sequential_Chain.py](../02_Simple_Sequential_Chain.py) | Chain 1 invents a company name; chain 2 writes a catchphrase for it. | The dict `{"company_name": name_chain}` passes chain 1's answer into chain 2's placeholder. |
 | [03_Simple_Router_Chain.py](../03_Simple_Router_Chain.py) | A Jinja prompt lists the subjects; the model picks one for the question (`maths`). | A router is just a chain whose answer is a *decision*. `.partial()` fills the subject list in advance. |
 | [04_Complex_Simple_Router_Chain.py](../04_Complex_Simple_Router_Chain.py) | At the moment almost identical to 03: it classifies, but doesn't route yet. | The missing step is to *use* the decision to run a subject chain. Exercise 7 practises it. |
+| [05_complex_routing_chain.py](../05_complex_routing_chain.py) | A full router: classifies into physics, math or biology, asks a stricter fallback prompt if the answer is unclear, then runs the matching subject chain from a dict. | `partial_variables` works without Jinja. A dict of chains replaces a long `if/else`. A fallback keeps a messy reply from breaking the router. |
 
 Small issues in the source files, worth fixing as you review:
 
@@ -292,6 +293,86 @@ a `biology_chain` for your third subject.
 **Before moving on, explain without looking:** What are the two steps of a router?
 What happens to a question the classifier labels `"history"`?
 
+## Stage 6: A router that doesn't break (file 05)
+
+**Goal:** build a router that handles three subjects and survives a messy reply.
+
+[05_complex_routing_chain.py](../05_complex_routing_chain.py) adds three ideas to
+Stage 5.
+
+**1. `partial_variables` instead of Jinja.** File 03 used a Jinja loop to list the
+subjects. File 05 uses an ordinary `{placeholder}` template and fills the
+descriptions when it builds the prompt:
+
+```python
+router_prompt = PromptTemplate(
+    template=router_template,
+    input_variables=["input"],             # what you pass to invoke
+    partial_variables={"math_desc": ...},  # filled in now
+)
+```
+
+This does the same job as `.partial()` from Stage 4.
+
+**2. A dict of chains instead of `if/else`.** The cleaned subject name is used as a
+dictionary key, so a single line picks the chain:
+
+```python
+destination_chains = {"physics": physics_chain, "math": math_chain, "biology": biology_chain}
+destination_chains[subject].invoke({"input": question})
+```
+
+Adding a fourth subject then means adding one dict entry, not another `elif`.
+
+**3. A fallback.** `chains["subject: biology"]` raises a `KeyError`, because that
+whole string isn't a key. File 05 guards against this in two ways:
+
+- It checks whether the subject word is **in** the reply (`"biology" in reply`), not
+  whether the reply equals it, so `"Biology."` still matches.
+- If no subject matches, it asks a second, stricter prompt. If that fails too, it
+  uses `"physics"`.
+
+```text
+question -> classifier -> match? --yes--> chains[subject]
+                            │ no
+                            ▼
+                       fallback -> match? --yes--> chains[subject]
+                                     │ no
+                                     ▼
+                                 "physics"
+```
+
+**Practice:** Exercises 8, 9 and 10. Checks:
+
+```python
+# Exercise 8
+text = subject_prompt.invoke({"input": "What is DNA?"}).to_string()
+assert "- math: algebra, geometry, statistics" in text
+assert "Question: What is DNA?" in text
+
+# Exercise 9
+assert route("What do mitochondria do?") == "They make energy for the cell."
+
+# Exercise 10
+assert match_subject("Hmm, maybe chemistry?") is None
+assert match_subject("Biology.") == "biology"
+assert smart_route("What do mitochondria do?") == "They make energy for the cell."
+```
+
+**Before moving on, explain without looking:** What would happen in Exercise 9 if
+the classifier replied `"history"`? Why does Exercise 10 use `in` instead of `==`?
+When does the `"physics"` default actually run?
+
+**Review questions on file 05.** Answer these by reading
+[05_complex_routing_chain.py](../05_complex_routing_chain.py):
+
+1. Line 94 checks `"math" in destination or "mathematics" in destination`. Can the
+   second check ever be true when the first is false? What about line 96?
+2. `smart_router` checks physics first. Which subject would the reply
+   `"biophysics"` get? What about `"mathematical biology"`?
+3. `test_router` (lines 121–151) runs ten questions and prints each decision.
+   Why is it useful to print the router's decision separately from the answer?
+
 ## Make it stick: short reviews over the next week
 
 Try from memory first, then check the guide.
@@ -301,6 +382,7 @@ Try from memory first, then check the guide.
 | First session | Stages 1–2 and Exercises 1–3. | Explain the three pipe steps aloud. |
 | Next day | Rebuild Exercise 1 without looking, then do Stage 3. | Draw the dict step from Stage 3 on paper. |
 | Following session | Stages 4–5. Then add routing to file 04 with your real model. | File 04 prints both the decision and an answer. |
+| Two days later | Stage 6 and Exercises 8–10. Then run file 05 with a question that fits no subject. | Draw the fallback diagram from memory. |
 | Three days later | Close everything and write the old → new table from memory. | Compare with "Old LangChain vs. new LangChain". |
 | One week later | Do the independent task below without copying. | Use its checklist. |
 
@@ -341,6 +423,23 @@ You are done when:
   the question. Jinja treats single braces as plain text; it needs `{{input}}`.
 - **Stage 5:** Classify, then route. An unknown label falls through to the `else`
   chain (maths, in the exercise).
+- **Stage 6:** `chains["history"]` raises a `KeyError`, because there is no such
+  key. `in` still matches a reply with extra words or punctuation, such as
+  `"Biology."`. The `"physics"` default runs only when both the classifier and the
+  fallback give no recognisable subject.
+- **File 05 review questions:**
+  1. No. Every string that contains `"mathematics"` also contains `"math"`, so the
+     `"mathematics"` check adds nothing. Line 96 is different: `"biological"` does
+     **not** contain `"biology"` (one ends in `-ical`, the other in `-y`), so that
+     check does catch replies the first one misses. Test it in Python:
+     `"biology" in "biological"` is `False`.
+  2. `"biophysics"` contains `"physics"`, so it goes to physics, because that check
+     runs first. `"mathematical biology"` contains both `"math"` and `"biology"`;
+     math is checked before biology, so it goes to math. With `in`, the order of
+     the checks decides ties.
+  3. A wrong answer can come from two places: the router picked the wrong subject,
+     or the right chain gave a poor answer. Printing the decision tells you which
+     step to fix.
 
 </details>
 
@@ -355,6 +454,8 @@ You are done when:
 | `{"key": chain_a} \| chain_b` | runs `chain_a`, passes its answer to `chain_b` as `{key}` | Yes, both |
 | `prompt.partial(name=value)` | fills one placeholder in advance | No |
 | `answer.strip().lower()` | cleans a model's one-word answer before comparing | No |
+| `PromptTemplate(template=..., input_variables=[...], partial_variables={...})` | fills some placeholders in advance, without Jinja | No |
+| `chains[subject].invoke({...})` | picks a chain from a dict by its name | Yes |
 
 Common issues:
 

@@ -122,6 +122,101 @@ answer = route("What is 5 x 9?")
 print(answer)
 assert answer == "45"
 
+# Exercise 8: router prompt without Jinja
+# partial_variables fills the descriptions once; only {input} is left for invoke.
+header("Exercise 8")
+descriptions = {
+    "physics": "motion, forces, energy",
+    "math": "algebra, geometry, statistics",
+    "biology": "cells, plants, genetics",
+}
+subject_template = (
+    "Choose the single best subject.\n"
+    "- physics: {physics_desc}\n"
+    "- math: {math_desc}\n"
+    "- biology: {biology_desc}\n"
+    "Return only the subject name.\n"
+    "Question: {input}"
+)
+subject_prompt = PromptTemplate(
+    template=subject_template,
+    input_variables=["input"],
+    partial_variables={
+        "physics_desc": descriptions["physics"],
+        "math_desc": descriptions["math"],
+        "biology_desc": descriptions["biology"],
+    },
+)
+text = subject_prompt.invoke({"input": "What is DNA?"}).to_string()
+print(text)
+assert "- math: algebra, geometry, statistics" in text
+assert "Question: What is DNA?" in text
+
+# Exercise 9: a dict of chains instead of if/else
+# The cleaned subject is used as a key, so one line picks the chain.
+header("Exercise 9")
+classifier_chain = subject_prompt | FakeListChatModel(responses=["Biology\n"]) | StrOutputParser()
+
+chains = {
+    "physics": PromptTemplate.from_template("You are a physics expert. Answer: {input}")
+    | FakeListChatModel(responses=["Physics answer"])
+    | StrOutputParser(),
+    "math": PromptTemplate.from_template("You are a math expert. Answer: {input}")
+    | FakeListChatModel(responses=["Math answer"])
+    | StrOutputParser(),
+    "biology": PromptTemplate.from_template("You are a biology expert. Answer: {input}")
+    | FakeListChatModel(responses=["They make energy for the cell."])
+    | StrOutputParser(),
+}
+
+
+def route(question):
+    subject = classifier_chain.invoke({"input": question}).strip().lower()
+    print(f"router decided: {subject}")
+    return chains[subject].invoke({"input": question})
+
+
+answer = route("What do mitochondria do?")
+print(answer)
+assert answer == "They make energy for the cell."
+
+# Exercise 10: a fallback router
+# `in` finds the subject even inside a chatty reply ("Biology." contains "biology").
+# If the first classifier gives nothing usable, ask a stricter fallback prompt.
+header("Exercise 10")
+classifier_chain = subject_prompt | FakeListChatModel(responses=["Hmm, maybe chemistry?"]) | StrOutputParser()
+fallback_chain = (
+    PromptTemplate.from_template("Return ONLY one word: physics, math or biology. Question: {input}")
+    | FakeListChatModel(responses=["Biology."])
+    | StrOutputParser()
+)
+
+
+def match_subject(reply):
+    reply = reply.lower()
+    if "physics" in reply:
+        return "physics"
+    if "math" in reply:
+        return "math"
+    if "biology" in reply:
+        return "biology"
+    return None
+
+
+def smart_route(question):
+    subject = match_subject(classifier_chain.invoke({"input": question}))
+    if subject is None:
+        subject = match_subject(fallback_chain.invoke({"input": question}))
+    if subject is None:
+        subject = "physics"
+    print(f"router decided: {subject}")
+    return chains[subject].invoke({"input": question})
+
+
+answer = smart_route("What do mitochondria do?")
+print(answer)
+assert answer == "They make energy for the cell."
+
 # Bonus (uncomment to call your Azure model; uses API credit)
 # import os
 # from dotenv import load_dotenv
