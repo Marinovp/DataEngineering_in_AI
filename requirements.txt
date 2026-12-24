@@ -3,5 +3,10 @@ langchain-openai
 langchain-anthropic
 langsmith
 langchain-core~=1.9
+langchain-community
 python-dotenv
 jinja2~=3.1
+PyPDF
+unstructured[docx]
+fontTools
+boto3[crt]

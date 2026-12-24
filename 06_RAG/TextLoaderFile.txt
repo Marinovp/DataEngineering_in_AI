@@ -1,0 +1,11 @@
+Northwind Coffee Roasters - Company Overview (sample data)
+
+Northwind Coffee Roasters is a fictional company founded in 2015 in Portland, Oregon. It buys green coffee beans directly from farms and roasts them in small batches.
+
+The company runs three cafes and one online store. The online store ships orders on weekdays, and most orders arrive within three to five business days.
+
+The best-selling product is the Ethiopia Yirgacheffe, a light roast with floral and citrus notes. The second best seller is the House Espresso, a dark roast with chocolate and caramel notes.
+
+Customers can join a monthly subscription. Subscribers get 15 percent off every bag and free shipping. A subscription can be paused or cancelled at any time.
+
+Unopened bags can be returned within 30 days for a full refund. Opened bags cannot be returned, but customers who are unhappy with a coffee can ask for store credit.

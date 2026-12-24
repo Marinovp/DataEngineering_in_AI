@@ -1,0 +1,9 @@
+product_id,name,origin,roast,price_usd,stock,tasting_notes
+1,Ethiopia Yirgacheffe,Ethiopia,Light,18.50,120,"floral, citrus"
+2,House Espresso,Blend,Dark,15.00,200,"chocolate, caramel"
+3,Colombia Huila,Colombia,Medium,16.50,85,"red apple, honey"
+4,Kenya Nyeri,Kenya,Light,19.75,40,"blackcurrant, grapefruit"
+5,Sumatra Mandheling,Indonesia,Dark,17.00,65,"cedar, dark cocoa"
+6,Guatemala Antigua,Guatemala,Medium,16.00,90,"almond, brown sugar"
+7,Brazil Santos,Brazil,Medium,14.00,150,"peanut, milk chocolate"
+8,Decaf Peru,Peru,Medium,15.50,55,"toffee, orange"
